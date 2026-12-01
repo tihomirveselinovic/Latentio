@@ -1,0 +1,20 @@
+# Build output and downloads (large; the installer is published as a GitHub Release instead)
+build/work/
+dist/
+*.exe
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+
+# Outputs written next to inputs
+*.out
+*.dgm
+*.gh5
+
+# Never publish your own research data: keep only the example data in examples/
+*.dat
+!examples/*.dat
+*.sav
+!examples/*.sav
