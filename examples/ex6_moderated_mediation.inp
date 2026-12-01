@@ -1,0 +1,26 @@
+TITLE:  Moderated mediation (first stage, like PROCESS model 7)
+        W moderates the X -> M path; conditional indirect effects at W = mean -/+ 1 SD
+DATA:   FILE = mediation.csv;
+VARIABLE:
+        USEVARIABLES = x w m y xw;
+DEFINE:
+        CENTER x w (GRANDMEAN);
+        xw = x*w;
+ANALYSIS:
+        ESTIMATOR = ML;
+        BOOTSTRAP = 5000;
+MODEL:
+        m ON x (a1)
+             w
+             xw (a3);
+        y ON m (b)
+             x;
+        [w] (mw);
+        w (vw);
+MODEL CONSTRAINT:
+        NEW(ind_lo ind_mid ind_hi imm);
+        ind_lo  = (a1 + a3*(mw - sqrt(vw)))*b;
+        ind_mid = (a1 + a3*mw)*b;
+        ind_hi  = (a1 + a3*(mw + sqrt(vw)))*b;
+        imm     = a3*b;          ! index of moderated mediation
+OUTPUT: CINTERVAL(BCBOOTSTRAP);

@@ -1,0 +1,17 @@
+TITLE:  Simple mediation X -> M -> Y with bootstrap confidence intervals
+DATA:   FILE = mediation.csv;
+VARIABLE:
+        USEVARIABLES = x m y;
+ANALYSIS:
+        ESTIMATOR = ML;
+        BOOTSTRAP = 5000;
+MODEL:
+        m ON x (a);
+        y ON m (b)
+             x;
+MODEL INDIRECT:
+        y IND x;
+MODEL CONSTRAINT:
+        NEW(ab);
+        ab = a*b;
+OUTPUT: STANDARDIZED CINTERVAL(BCBOOTSTRAP);

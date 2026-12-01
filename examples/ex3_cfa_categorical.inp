@@ -1,0 +1,10 @@
+TITLE:  CFA with ordinal indicators (WLSMV), Excel data
+DATA:   FILE = hs_ordinal.xlsx;
+VARIABLE:
+        USEVARIABLES = x1-x9;
+        CATEGORICAL = x1-x9;
+MODEL:
+        visual  BY x1-x3;
+        textual BY x4-x6;
+        speed   BY x7-x9;
+OUTPUT: STANDARDIZED;

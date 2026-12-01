@@ -1,0 +1,9 @@
+TITLE:  Three-factor CFA, Holzinger & Swineford (1939)
+DATA:   FILE = hs.csv;
+VARIABLE:
+        USEVARIABLES = x1-x9;
+MODEL:
+        visual  BY x1-x3;
+        textual BY x4-x6;
+        speed   BY x7-x9;
+OUTPUT: STANDARDIZED MODINDICES(10) SAMPSTAT CINTERVAL;
