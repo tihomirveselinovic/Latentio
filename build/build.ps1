@@ -1,4 +1,4 @@
-# Builds the OpenSEM-Studio Windows installer.  Run through napravi_instalaciju.bat.
+# Builds the Latentio Windows installer.  Run through build_installer.bat.
 # Copyright (C) 2026 Tihomir Veselinovic - GPL-3.0-or-later
 #
 # Everything is downloaded into build\work; nothing is installed system-wide
@@ -56,11 +56,11 @@ function Invoke-Checked([string]$Exe, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "Command failed ($LASTEXITCODE): $Exe $($Arguments -join ' ')" }
 }
 
-Write-Host "Building OpenSEM-Studio $Version" -ForegroundColor Green
+Write-Host "Building Latentio $Version" -ForegroundColor Green
 
-$AppDir = Join-Path $Dist "OpenSEM-Studio"
+$AppDir = Join-Path $Dist "Latentio"
 if ($OnlyInstaller) {
-    if (-not (Test-Path (Join-Path $AppDir "OpenSEM-Studio.exe"))) { throw "dist\OpenSEM-Studio was not built yet. Run napravi_instalaciju.bat first." }
+    if (-not (Test-Path (Join-Path $AppDir "Latentio.exe"))) { throw "dist\Latentio was not built yet. Run build_installer.bat first." }
     Write-Host "Skipping steps 1-5 (program already built)." -ForegroundColor Green
 } else {
 # ------------------------------------------------------------------ 1. Python
@@ -80,7 +80,7 @@ Step "2/6  Python packages (Qt, pandas, PyInstaller)"
 Invoke-Checked $Py (@("-m", "pip", "install", "--disable-pip-version-check", "--no-warn-script-location") + $PipPackages)
 
 # ------------------------------------------------------------------ 3. R
-Step "3/6  R $RVersion (bundled into OpenSEM-Studio)"
+Step "3/6  R $RVersion (bundled into Latentio)"
 $RPortable = Join-Path $Work "R"
 $Rscript = Join-Path $RPortable "bin\Rscript.exe"
 if (-not (Test-Path $Rscript)) {
@@ -112,7 +112,7 @@ foreach ($d in @("doc\manual", "tests", "Tcl")) {
 }
 
 # ------------------------------------------------------------------ 5. program
-Step "5/6  OpenSEM-Studio program (PyInstaller)"
+Step "5/6  Latentio program (PyInstaller)"
 if (Test-Path $AppDir) { Remove-Item -Recurse -Force $AppDir }
 Push-Location $Root
 try {
@@ -123,10 +123,10 @@ try {
 Write-Host "  Adding R to the program folder..."
 Copy-Item -Recurse -Force $RPortable (Join-Path $AppDir "R")
 
-Write-Host "  Testing the packaged program (OpenSEM-Studio.exe --selftest)..."
+Write-Host "  Testing the packaged program (Latentio.exe --selftest)..."
 $testOut = Join-Path $Work "selftest.txt"
 Remove-Item -Force -ErrorAction SilentlyContinue $testOut
-$exe = Join-Path $AppDir "OpenSEM-Studio.exe"
+$exe = Join-Path $AppDir "Latentio.exe"
 $p = Start-Process -FilePath $exe -ArgumentList @("--selftest", "`"$testOut`"") -Wait -PassThru
 $report = if (Test-Path $testOut) { Get-Content -Raw $testOut } else { "(no report written)" }
 if ($p.ExitCode -ne 0 -or -not ($report -match "SELFTEST PASSED")) {
@@ -135,7 +135,7 @@ if ($p.ExitCode -ne 0 -or -not ($report -match "SELFTEST PASSED")) {
 }
 Write-Host ($report.Trim()) -ForegroundColor Green
 
-Write-Host "  Testing the program window (OpenSEM-Studio.exe --selftest-gui)..."
+Write-Host "  Testing the program window (Latentio.exe --selftest-gui)..."
 $guiOut = Join-Path $Work "selftest_gui.txt"
 Remove-Item -Force -ErrorAction SilentlyContinue $guiOut
 $p = Start-Process -FilePath $exe -ArgumentList @("--selftest-gui", "`"$guiOut`"") -Wait -PassThru
@@ -149,7 +149,7 @@ Write-Host ($report.Trim()) -ForegroundColor Green
 
 # ------------------------------------------------------------------ 6. installer
 Step "6/6  Windows installer (Inno Setup)"
-$Zip = Join-Path $Dist "OpenSEM-Studio-$Version-portable.zip"
+$Zip = Join-Path $Dist "Latentio-$Version-portable.zip"
 if (Test-Path $Zip) { Remove-Item -Force $Zip }
 Compress-Archive -Path $AppDir -DestinationPath $Zip
 Write-Host "  Portable version: $Zip"
@@ -180,12 +180,12 @@ if ($Iscc) {
     Invoke-Checked $Iscc @("/Q", "/DAppVersion=$Version", (Join-Path $PSScriptRoot "installer.iss"))
     Write-Host ""
     Write-Host "DONE." -ForegroundColor Green
-    Write-Host "  Installer:        $(Join-Path $Dist "OpenSEM-Studio-$Version-setup.exe")"
+    Write-Host "  Installer:        $(Join-Path $Dist "Latentio-$Version-setup.exe")"
     Write-Host "  Portable version: $Zip"
 } else {
     Write-Host ""
     Write-Host "The portable version is ready: $Zip" -ForegroundColor Green
     Write-Host "The installer (.exe) was not made because Inno Setup could not be downloaded." -ForegroundColor Yellow
     Write-Host "Install Inno Setup 6 by hand from https://jrsoftware.org/isdl.php" -ForegroundColor Yellow
-    Write-Host "and then run samo_instalacija.bat (takes about one minute)." -ForegroundColor Yellow
+    Write-Host "and then run build_installer_only.bat (takes about one minute)." -ForegroundColor Yellow
 }

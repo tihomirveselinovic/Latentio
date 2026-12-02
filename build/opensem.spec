@@ -1,4 +1,4 @@
-# PyInstaller build specification for OpenSEM-Studio (one-folder build).
+# PyInstaller build specification for Latentio (one-folder build).
 # Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 import os
 from PyInstaller.utils.hooks import collect_submodules
@@ -25,9 +25,9 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="OpenSEM-Studio",
+    name="Latentio",
     icon=icon if os.path.isfile(icon) else None,
     console=False,
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="OpenSEM-Studio", upx=False)
+coll = COLLECT(exe, a.binaries, a.datas, name="Latentio", upx=False)

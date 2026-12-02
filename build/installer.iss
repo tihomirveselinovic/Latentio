@@ -1,4 +1,4 @@
-﻿; Inno Setup script for the OpenSEM-Studio Windows installer.
+﻿; Inno Setup script for the Latentio Windows installer.
 ; Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 ; Build:  ISCC.exe /DAppVersion=0.1.0 installer.iss
 
@@ -7,25 +7,25 @@
 #endif
 
 [Setup]
-AppId={{8C4E2B1A-5D3F-4A7B-9E21-0F6C3D2A1B90}
-AppName=OpenSEM-Studio
+AppId={{3F6A9D2C-71B4-4E8A-A5C3-9B0E2D4F6A17}
+AppName=Latentio
 AppVersion={#AppVersion}
-AppVerName=OpenSEM-Studio {#AppVersion}
+AppVerName=Latentio {#AppVersion}
 AppPublisher=Tihomir Veselinović
 AppPublisherURL=mailto:tihomir.veselinovic@gmail.com
 AppContact=tihomir.veselinovic@gmail.com
 AppCopyright=Copyright (C) 2026 Tihomir Veselinović
-DefaultDirName={autopf}\OpenSEM-Studio
-DefaultGroupName=OpenSEM-Studio
+DefaultDirName={autopf}\Latentio
+DefaultGroupName=Latentio
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist
-OutputBaseFilename=OpenSEM-Studio-{#AppVersion}-setup
+OutputBaseFilename=Latentio-{#AppVersion}-setup
 Compression=lzma2/max
 SolidCompression=yes
 SetupIconFile=..\opensem\resources\opensem.ico
-UninstallDisplayIcon={app}\OpenSEM-Studio.exe
+UninstallDisplayIcon={app}\Latentio.exe
 LicenseFile=..\LICENSE
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
@@ -34,21 +34,21 @@ ChangesAssociations=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
-Name: "associnp"; Description: "Add OpenSEM-Studio to 'Open with' for .inp files"; Flags: unchecked
+Name: "associnp"; Description: "Add Latentio to 'Open with' for .inp files"; Flags: unchecked
 
 [Files]
-Source: "..\dist\OpenSEM-Studio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\Latentio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\OpenSEM-Studio"; Filename: "{app}\OpenSEM-Studio.exe"
-Name: "{group}\Uninstall OpenSEM-Studio"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\OpenSEM-Studio"; Filename: "{app}\OpenSEM-Studio.exe"; Tasks: desktopicon
+Name: "{group}\Latentio"; Filename: "{app}\Latentio.exe"
+Name: "{group}\Uninstall Latentio"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Latentio"; Filename: "{app}\Latentio.exe"; Tasks: desktopicon
 
 [Registry]
-Root: HKA; Subkey: "Software\Classes\.inp\OpenWithProgids"; ValueType: string; ValueName: "OpenSEM-Studio.inp"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associnp
-Root: HKA; Subkey: "Software\Classes\OpenSEM-Studio.inp"; ValueType: string; ValueName: ""; ValueData: "OpenSEM-Studio input file"; Flags: uninsdeletekey; Tasks: associnp
-Root: HKA; Subkey: "Software\Classes\OpenSEM-Studio.inp\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\OpenSEM-Studio.exe,0"; Tasks: associnp
-Root: HKA; Subkey: "Software\Classes\OpenSEM-Studio.inp\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\OpenSEM-Studio.exe"" ""%1"""; Tasks: associnp
+Root: HKA; Subkey: "Software\Classes\.inp\OpenWithProgids"; ValueType: string; ValueName: "Latentio.inp"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associnp
+Root: HKA; Subkey: "Software\Classes\Latentio.inp"; ValueType: string; ValueName: ""; ValueData: "Latentio input file"; Flags: uninsdeletekey; Tasks: associnp
+Root: HKA; Subkey: "Software\Classes\Latentio.inp\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Latentio.exe,0"; Tasks: associnp
+Root: HKA; Subkey: "Software\Classes\Latentio.inp\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Latentio.exe"" ""%1"""; Tasks: associnp
 
 [Run]
-Filename: "{app}\OpenSEM-Studio.exe"; Description: "Start OpenSEM-Studio"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Latentio.exe"; Description: "Start Latentio"; Flags: nowait postinstall skipifsilent

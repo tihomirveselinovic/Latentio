@@ -1,4 +1,4 @@
-# Installs the R packages OpenSEM-Studio needs into the bundled (portable) R.
+# Installs the R packages Latentio needs into the bundled (portable) R.
 # Copyright (C) 2026 Tihomir Veselinovic - GPL-3.0-or-later
 lib <- .Library  # the library folder of the bundled R itself
 pkgs <- c("lavaan", "jsonlite")
