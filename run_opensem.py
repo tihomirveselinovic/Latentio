@@ -1,6 +1,6 @@
-"""Start OpenSEM-Studio.  Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
+"""Start Latentio.  Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 
-OpenSEM-Studio.exe --selftest report.txt   runs a check of the packaged program without
+Latentio.exe --selftest report.txt   runs a check of the packaged program without
 opening a window (used by the build script).
 """
 import sys
@@ -62,7 +62,7 @@ def selftest_gui(report_path):
         from PySide6.QtWidgets import QApplication
         from opensem.gui.main_window import MainWindow
         app = QApplication(sys.argv[:1])
-        test_settings = QSettings("OpenSEM-Studio", "OpenSEM-Studio-selftest")  # never touch the user's settings
+        test_settings = QSettings("Latentio", "Latentio-selftest")  # never touch the user's settings
         test_settings.clear()
         w = MainWindow(settings=test_settings)
         w.show()

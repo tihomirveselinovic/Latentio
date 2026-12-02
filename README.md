@@ -1,17 +1,19 @@
-# OpenSEM-Studio
+# Latentio
 
-**Download:** see [Releases](https://github.com/tihomirveselinovic/OpenSEM-Studio/releases) for the Windows installer.
+*Formerly OpenSEM-Studio (renamed in version 0.2.1 to avoid confusion with other projects).*
+
+**Download:** see [Releases](https://github.com/tihomirveselinovic/Latentio/releases) for the Windows installer.
 
 Author: Tihomir Veselinović (tihomir.veselinovic@gmail.com)
 
 Free structural equation modeling for Windows, with Mplus-style syntax.
 
-OpenSEM-Studio reads Mplus-style input (`.inp`), runs the model with the R package
+Latentio reads Mplus-style input (`.inp`), runs the model with the R package
 [lavaan](https://lavaan.ugent.be) (with `mimic = "Mplus"`), and prints the results in the
 layout of an Mplus output file. R and lavaan are bundled in the installer, so users install
 one program and nothing else.
 
-OpenSEM-Studio is not affiliated with Mplus or Muthén & Muthén.
+Latentio is not affiliated with Mplus or Muthén & Muthén.
 
 ## Version 0.2
 
@@ -49,13 +51,13 @@ Planned next: multiple-group analysis and measurement invariance, latent profile
 | `opensem/gui/` | Qt main window and syntax editor |
 | `examples/` | example inputs and data |
 | `tests/test_opensem.py` | accuracy tests (reference values) |
-| `napravi_instalaciju.bat`, `build/` | builds the Windows installer |
+| `build_installer.bat`, `build/` | builds the Windows installer |
 
 ## Building the Windows installer
 
-On a Windows 10/11 computer with internet, double-click `napravi_instalaciju.bat`.
+On a Windows 10/11 computer with internet, double-click `build_installer.bat`.
 It downloads a private copy of Python, R 4.5.1 and lavaan, builds the program with
-PyInstaller, tests it, and makes `dist/OpenSEM-Studio-<version>-setup.exe` and a portable zip.
+PyInstaller, tests it, and makes `dist/Latentio-<version>-setup.exe` and a portable zip.
 
 ## Running from source (developers)
 

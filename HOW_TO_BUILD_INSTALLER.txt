@@ -1,0 +1,35 @@
+Latentio - how to build the Windows installer
+==============================================
+
+You need: Windows 10 or 11 (64-bit), an internet connection and about 3 GB of
+free disk space. Administrator rights are NOT needed.
+
+1. Unzip / copy the Latentio folder, e.g. to C:\Latentio.
+   The path should contain only plain letters (no accented characters).
+
+2. Double-click:  build_installer.bat
+
+3. A console window opens. The script:
+   - downloads a private copy of Python (your own Python is not touched),
+   - downloads R 4.5.1 and the lavaan package,
+   - builds Latentio and tests that it computes correctly
+     (SELFTEST PASSED and GUI SELFTEST PASSED, in green),
+   - makes the installer.
+   The first build takes 10-20 minutes. Later builds are faster because the
+   downloads are kept in build\work.
+
+4. At the end the "dist" folder opens with two files:
+   - Latentio-x.y.z-setup.exe      -> the installer (share this one)
+   - Latentio-x.y.z-portable.zip   -> no installation: unzip, run Latentio.exe
+
+If Windows shows "Windows protected your PC" when running the installer,
+click "More info" -> "Run anyway". This happens with all programs that are not
+digitally signed yet.
+
+If the program was built but only the last step failed (Inno Setup / setup.exe),
+you do not need to start over: run  build_installer_only.bat  (about one minute).
+If Inno Setup cannot be downloaded automatically, install Inno Setup 6 by hand
+from https://jrsoftware.org/isdl.php and run build_installer_only.bat again.
+
+If the build fails, copy the message from the console window and report it at
+https://github.com/tihomirveselinovic/Latentio/issues
