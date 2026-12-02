@@ -1,4 +1,4 @@
-"""OpenSEM-Studio main window.
+"""Latentio main window.
 
 Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
@@ -44,7 +44,7 @@ OUTPUT:   STANDARDIZED MODINDICES(10);
 """
 
 SYNTAX_HELP = """
-<h2>OpenSEM-Studio syntax (Mplus style)</h2>
+<h2>Latentio syntax (Mplus style)</h2>
 <p>An input has commands that end with a colon. Each statement ends with a semicolon.
 Text after <b>!</b> is a comment. Upper and lower case are the same.</p>
 <h3>DATA</h3>
@@ -216,11 +216,11 @@ class CitationDialog(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self, settings: QSettings | None = None):
         super().__init__()
-        self.settings = settings or QSettings("OpenSEM-Studio", "OpenSEM-Studio")
+        self.settings = settings or QSettings("Latentio", "Latentio")
         self.path: str | None = None
         self.thread: QThread | None = None
         self.worker = None
-        self.resize(1500, 880)
+        self._fit_to_screen()
         icon_path = resource_path("resources", "opensem.png")
         if os.path.isfile(icon_path):
             self.setWindowIcon(QIcon(icon_path))
@@ -229,6 +229,25 @@ class MainWindow(QMainWindow):
         self.new_file(ask=False)
 
     # ---------------------------------------------------------------- UI
+    def _fit_to_screen(self):
+        """Open at a size that fits the screen (laptops, 125-150 % Windows scaling)."""
+        saved = self.settings.value("geometry")
+        if saved is not None and self.restoreGeometry(saved):
+            scr = QGuiApplication.screenAt(self.frameGeometry().center())
+            if scr is not None and scr.availableGeometry().contains(self.frameGeometry()):
+                return
+        scr = QGuiApplication.primaryScreen()
+        if scr is None:
+            self.resize(1400, 850)
+            return
+        avail = scr.availableGeometry()
+        w = min(1500, int(avail.width() * 0.92))
+        h = min(880, int(avail.height() * 0.88))
+        self.resize(w, h)
+        self.move(avail.x() + (avail.width() - w) // 2, avail.y() + max(0, (avail.height() - h) // 3))
+        if avail.width() < 1300 or avail.height() < 760:
+            self.setWindowState(Qt.WindowMaximized)
+
     def _build_ui(self):
         split = QSplitter(Qt.Horizontal)
         split.setHandleWidth(6)
@@ -277,6 +296,9 @@ class MainWindow(QMainWindow):
         self.run_btn = run_btn
         head.addWidget(self.input_label)
         head.addStretch(1)
+        self.run_status = QLabel("")
+        self.run_status.setStyleSheet("color:#0B57D0; font-weight:bold;")
+        head.addWidget(self.run_status)
         head.addWidget(run_btn)
         self.editor = CodeEditor()
         self.editor.document().modificationChanged.connect(lambda _: self._update_title())
@@ -384,7 +406,7 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------ helpers
     def _examples_dir(self):
-        """Examples live in Documents/OpenSEM-Studio/examples so that outputs can be written next to them."""
+        """Examples live in Documents/Latentio/examples so that outputs can be written next to them."""
         cands = [os.path.join(os.path.dirname(sys.executable), "examples"),
                  os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "examples")]
         mei = getattr(sys, "_MEIPASS", None)
@@ -395,7 +417,7 @@ class MainWindow(QMainWindow):
             return cands[-1]
         if not getattr(sys, "frozen", False):
             return bundled
-        user_dir = os.path.join(os.path.expanduser("~"), "Documents", "OpenSEM-Studio", "examples")
+        user_dir = os.path.join(os.path.expanduser("~"), "Documents", "Latentio", "examples")
         try:
             os.makedirs(user_dir, exist_ok=True)
             for f in os.listdir(bundled):
@@ -644,11 +666,13 @@ class MainWindow(QMainWindow):
         secs = int(__import__("time").time() - self._run_started)
         if self.progress.maximum() == 0:
             self.statusBar().showMessage(f"Running… {secs} s")
+            self.run_status.setText(f"Running… {secs} s")
 
     def _on_progress(self, done, total):
         if total > 0:
             self.progress.setRange(0, total)
             self.progress.setValue(done)
+            self.run_status.setText(f"Bootstrap {done} / {total}  (Cancel at the bottom)")
             self.progress.setTextVisible(True)
             self.statusBar().showMessage(f"Bootstrap on {default_cores()} processor core(s)…")
 
@@ -679,6 +703,7 @@ class MainWindow(QMainWindow):
         self.a_run.setEnabled(True)
         self.progress.hide()
         self.cancel_btn.hide()
+        self.run_status.setText("")
         self.statusBar().showMessage(status, 10000)
         log = get_logger()
         log.info("run finished: %s (output %d chars)", status, len(output or ""))
@@ -770,6 +795,7 @@ class MainWindow(QMainWindow):
             self.show_citation()
 
     def closeEvent(self, event):
+        self.settings.setValue("geometry", self.saveGeometry())
         if self.thread is not None:
             self.worker.cancel_event.set()
         if self._maybe_save():
@@ -782,7 +808,7 @@ def main():
     if sys.platform == "win32":
         try:
             import ctypes
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("OpenSEM-Studio.OpenSEM-Studio")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Latentio.Latentio")
         except Exception:
             pass
     log = get_logger()

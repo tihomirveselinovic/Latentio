@@ -79,7 +79,7 @@ def read_data(path: str, names: list[str] | None = None, value_labels: dict | No
     if not os.path.isfile(path):
         raise DataError(f"Data file not found: {path}\n"
                         "  Choose your data with File > Open data... (or the 'Open data...' button);\n"
-                        "  OpenSEM-Studio then writes the correct DATA: FILE line into the input for you.")
+                        "  Latentio then writes the correct DATA: FILE line into the input for you.")
     ext = os.path.splitext(path)[1].lower()
     if ext in (".xlsx", ".xlsm", ".xls"):
         df = pd.read_excel(path, sheet_name=0)

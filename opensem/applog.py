@@ -1,4 +1,4 @@
-"""Log file for diagnosing problems: Documents/OpenSEM-Studio/logs/opensem.log
+"""Log file for diagnosing problems: Documents/Latentio/logs/opensem.log
 
 Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
@@ -13,7 +13,7 @@ _logger = None
 
 
 def log_dir() -> str:
-    d = os.path.join(os.path.expanduser("~"), "Documents", "OpenSEM-Studio", "logs")
+    d = os.path.join(os.path.expanduser("~"), "Documents", "Latentio", "logs")
     try:
         os.makedirs(d, exist_ok=True)
     except OSError:
@@ -35,6 +35,6 @@ def get_logger() -> logging.Logger:
         except OSError:
             _logger.addHandler(logging.NullHandler())
         from . import __version__
-        _logger.info("---- OpenSEM-Studio %s, Python %s, %s, frozen=%s", __version__, sys.version.split()[0],
+        _logger.info("---- Latentio %s, Python %s, %s, frozen=%s", __version__, sys.version.split()[0],
                      sys.platform, getattr(sys, "frozen", False))
     return _logger

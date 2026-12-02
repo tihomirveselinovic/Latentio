@@ -1,4 +1,4 @@
-# OpenSEM-Studio computation engine: runs lavaan and returns results as JSON.
+# Latentio computation engine: runs lavaan and returns results as JSON.
 # Copyright (C) 2026 Tihomir Veselinovic - GPL-3.0-or-later
 #
 # Usage: Rscript engine.R job.json result.json

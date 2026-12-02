@@ -1,4 +1,4 @@
-"""Validation tests for OpenSEM-Studio.  Run:  python tests/test_opensem.py
+"""Validation tests for Latentio.  Run:  python tests/test_opensem.py
 Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 import json
@@ -58,7 +58,7 @@ job, r = run_input(inp, EX)
 check("chisq", r["fit"]["chisq"], 38.125)
 check("df", r["fit"]["df"], 35)
 
-print("3. Same models: OpenSEM-Studio translation vs. lavaan written by hand")
+print("3. Same models: Latentio translation vs. lavaan written by hand")
 hs = os.path.join(EX, "hs.csv").replace("\\", "/")
 cases = [
     ("equal loadings (1) incl. fixed first loading",

@@ -339,11 +339,11 @@ class MplusFormatter:
         few_clusters = bool(self.job.cluster and ncl and npar and npar > ncl - 1)
         if self.job.cluster and self.ov_ord and not self.r.get("error"):
             lines += ["*** NOTE: TYPE = COMPLEX with CATEGORICAL variables (WLSMV).",
-                      "  OpenSEM-Studio (lavaan) corrects the standard errors and the chi-square test for",
+                      "  Latentio (lavaan) corrects the standard errors and the chi-square test for",
                       "  clustering, but the parameter estimates are the same as without clustering.",
                       "  Mplus also uses the clustering when it computes the estimates, so estimates",
                       "  (and fit statistics) can differ from Mplus for this type of model.",
-                      "  Without TYPE = COMPLEX, OpenSEM-Studio and Mplus give the same estimates.", ""]
+                      "  Without TYPE = COMPLEX, Latentio and Mplus give the same estimates.", ""]
         if few_clusters:
             lines += ["*** WARNING",
                       f"  The model has {int(npar)} free parameters but the data have only {ncl} clusters.",
@@ -685,7 +685,7 @@ class MplusFormatter:
             lines.append(f"     Elapsed Time:  {el:.1f} seconds")
         lines += ["", "", f"{APP_NAME} {__version__} by {AUTHOR} is free software (GNU GPL v3).",
                   "Estimation by lavaan (Rosseel, 2012, Journal of Statistical Software, 48(2), 1-36).",
-                  "How to cite: Help > How to cite OpenSEM-Studio."]
+                  "How to cite: Help > How to cite Latentio."]
         return lines
 
 

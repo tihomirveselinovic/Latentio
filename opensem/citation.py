@@ -1,4 +1,4 @@
-"""Citation texts for OpenSEM-Studio and lavaan.
+"""Citation texts for Latentio and lavaan.
 
 Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """

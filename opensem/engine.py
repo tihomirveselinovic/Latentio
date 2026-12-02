@@ -63,7 +63,7 @@ def find_rscript(custom: str | None = None) -> str:
     found = shutil.which("Rscript")
     if found:
         return found
-    raise EngineError("R was not found. OpenSEM-Studio includes R in its installer; if you run OpenSEM-Studio "
+    raise EngineError("R was not found. Latentio includes R in its installer; if you run Latentio "
                       "from source, install R and the lavaan package, or set the R path in Settings.")
 
 
