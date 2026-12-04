@@ -18,3 +18,6 @@ __pycache__/
 !examples/*.dat
 *.sav
 !examples/*.sav
+# validation suite: data and Mplus outputs belong to the repository
+!validation/data/*.dat
+!validation/mplus/*.out
