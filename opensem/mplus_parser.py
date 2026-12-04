@@ -56,6 +56,14 @@ class Job:
     effects: list[dict] = field(default_factory=list)   # MODEL INDIRECT blocks
     new_params: list[str] = field(default_factory=list)  # MODEL CONSTRAINT NEW(...)
     labels: list[str] = field(default_factory=list)
+    # exploratory factor analysis (TYPE = EFA min max)
+    efa: tuple[int, int] | None = None
+    rotation: str = "GEOMIN"
+    rotation_orthogonal: bool = False
+    rotation_value: float | None = None   # GEOMIN epsilon / OBLIMIN gamma
+    split_half: int = 0                   # 0 = whole sample, 1 or 2 = random half (Latentio extension)
+    split_seed: int = 12345
+    rotation_given: bool = False
 
     @property
     def ci_type(self) -> str:
@@ -108,6 +116,21 @@ def parse_option(statement: str) -> tuple[str, str]:
         # options without value (e.g. OUTPUT: STANDARDIZED)
         return statement.strip().upper(), ""
     return m.group(1).strip().upper(), m.group(2).strip()
+
+
+_VARLIST_TOKEN = re.compile(r"^[A-Za-z_][\w.]*(-[A-Za-z_][\w.]*)?$")
+
+
+def unknown_option(section: str, key: str, statement: str):
+    """Error for an unknown option; a bare list of names gets a clearer message."""
+    toks = statement.split()
+    if ("=" not in statement and not re.search(r"\s(IS|ARE)\s", f" {statement} ", re.I) and len(toks) >= 2
+            and all(_VARLIST_TOKEN.match(t) for t in toks)):
+        line = " ".join(toks)
+        raise MplusSyntaxError(section, f'The line "{line}" in the {section} command looks like a list of variable '
+                               "names. Were variables inserted at the wrong place? Variable lists belong in "
+                               "VARIABLE: USEVARIABLES = ...; or in a MODEL statement. Delete or move the line.")
+    raise MplusSyntaxError(section, f"Option {key} is not supported yet.")
 
 
 def _split_range(token: str):
@@ -165,7 +188,12 @@ def parse_data(body: str, job: Job):
             if key == "LISTWISE" and val.upper() == "ON":
                 job.notes.append("LISTWISE = ON")
         else:
-            raise MplusSyntaxError("DATA", f"Unknown option: {key}")
+            try:
+                unknown_option("DATA", key, st)
+            except MplusSyntaxError as e:
+                if "looks like a list" in e.message:
+                    raise
+                raise MplusSyntaxError("DATA", f"Unknown option: {key}")
 
 
 def parse_missing(val: str, job: Job):
@@ -223,7 +251,7 @@ def parse_variable(body: str, job: Job):
         elif key in ("IDVARIABLE", "AUXILIARY"):
             pass
         else:
-            raise MplusSyntaxError("VARIABLE", f"Option {key} is not supported yet.")
+            unknown_option("VARIABLE", key, st)
     if pending_missing is not None:
         parse_missing(pending_missing, job)
 
@@ -240,8 +268,21 @@ def parse_analysis(body: str, job: Job):
             job.estimator = est
         elif key == "TYPE":
             types = val.upper().split()
+            if "EFA" in types:
+                i = types.index("EFA")
+                nums = types[i + 1:i + 3]
+                if len(nums) != 2 or not all(n.isdigit() for n in nums):
+                    raise MplusSyntaxError("ANALYSIS", "Write TYPE = EFA with the smallest and the largest number of "
+                                           "factors, e.g. TYPE = EFA 1 4;")
+                lo, hi = int(nums[0]), int(nums[1])
+                if lo < 1 or hi < lo:
+                    raise MplusSyntaxError("ANALYSIS", "TYPE = EFA needs 1 <= first number <= second number.")
+                if hi > 15:
+                    raise MplusSyntaxError("ANALYSIS", "TYPE = EFA: at most 15 factors.")
+                job.efa = (lo, hi)
+                types = types[:i + 1] + types[i + 3:]
             job.analysis_type = types
-            unsupported = [t for t in types if t not in ("GENERAL", "MISSING", "H1", "COMPLEX")]
+            unsupported = [t for t in types if t not in ("GENERAL", "MISSING", "H1", "COMPLEX", "EFA")]
             if unsupported:
                 raise MplusSyntaxError("ANALYSIS", f"TYPE = {' '.join(unsupported)} is not supported in this version.")
         elif key == "BOOTSTRAP":
@@ -258,10 +299,68 @@ def parse_analysis(body: str, job: Job):
                 job.bseed = int(val)
             except ValueError:
                 raise MplusSyntaxError("ANALYSIS", "BSEED must be a whole number.")
+        elif key == "ROTATION":
+            _parse_rotation(val, job)
+        elif key == "SPLITHALF":
+            m = re.match(r"^\s*([12])\s*(?:\(\s*(\d+)\s*\))?\s*$", val)
+            if not m:
+                raise MplusSyntaxError("ANALYSIS", "Write SPLITHALF = 1; or SPLITHALF = 2; (optionally with a seed: "
+                                       "SPLITHALF = 1 (12345);)")
+            job.split_half = int(m.group(1))
+            if m.group(2):
+                job.split_seed = int(m.group(2))
         elif key in ("ITERATIONS", "CONVERGENCE", "PARAMETERIZATION", "INFORMATION", "MODEL"):
             job.notes.append(f"ANALYSIS option {key} = {val} ignored")
         else:
-            raise MplusSyntaxError("ANALYSIS", f"Option {key} is not supported yet.")
+            unknown_option("ANALYSIS", key, st)
+
+
+ROTATIONS = {  # Mplus name -> (lavaan name, can be orthogonal, default orthogonal)
+    "GEOMIN": ("geomin", True, False),
+    "QUARTIMIN": ("quartimin", False, False),
+    "OBLIMIN": ("oblimin", True, False),
+    "CF-VARIMAX": ("cf-varimax", True, False),
+    "CF-QUARTIMAX": ("cf-quartimax", True, False),
+    "VARIMAX": ("varimax", True, True),
+    "PROMAX": ("promax", False, False),
+}
+
+
+def _parse_rotation(val: str, job: Job):
+    m = re.match(r"^\s*([A-Za-z-]+)\s*(?:\(\s*([^)]*)\))?\s*$", val)
+    if not m or m.group(1).upper() not in ROTATIONS:
+        raise MplusSyntaxError("ANALYSIS", f"ROTATION = {val.strip()} is not supported. Available: "
+                               + ", ".join(ROTATIONS) + ".")
+    name = m.group(1).upper()
+    _, can_orth, orth = ROTATIONS[name]
+    value = None
+    for tok in (m.group(2) or "").upper().split():
+        if tok == "ORTHOGONAL":
+            if not can_orth:
+                raise MplusSyntaxError("ANALYSIS", f"{name} cannot be ORTHOGONAL.")
+            orth = True
+        elif tok == "OBLIQUE":
+            if name in ("VARIMAX",):
+                raise MplusSyntaxError("ANALYSIS", "VARIMAX is always orthogonal.")
+            orth = False
+        else:
+            try:
+                value = float(tok)
+            except ValueError:
+                raise MplusSyntaxError("ANALYSIS", f"Cannot read ROTATION = {val.strip()}")
+    if value is not None and name not in ("GEOMIN", "OBLIMIN"):
+        raise MplusSyntaxError("ANALYSIS", f"A value can be given only for GEOMIN (epsilon) and OBLIMIN (gamma).")
+    if name == "GEOMIN" and value is not None and not 0 < value <= 0.01:
+        raise MplusSyntaxError("ANALYSIS", "GEOMIN epsilon must be greater than 0 and at most 0.01.")
+    job.rotation, job.rotation_orthogonal, job.rotation_value = name, orth, value
+    job.rotation_given = True
+
+
+def geomin_epsilon(job: Job, nfactors: int) -> float:
+    """Mplus default: .0001 for 2 factors, .001 for 3, .01 for 4 or more."""
+    if job.rotation_value is not None:
+        return job.rotation_value
+    return 0.0001 if nfactors <= 2 else (0.001 if nfactors == 3 else 0.01)
 
 
 def parse_output(body: str, job: Job):
@@ -597,11 +696,15 @@ def parse_input(text: str) -> Job:
         seen[name] = True
     if "DATA" not in seen or not job.data_file:
         raise MplusSyntaxError("DATA", "FILE is missing. Example: DATA: FILE = mydata.xlsx;")
-    if not model_bodies:
-        raise MplusSyntaxError("MODEL", "The MODEL command is missing.")
     if define_body is not None:
         job.define_ops = parse_define(define_body, job.names or job.usevariables)
         job.defined_vars = [op[1] for op in job.define_ops if op[0] == "assign"]
+    if job.efa:
+        return _finish_efa(job, model_bodies, indirect_bodies, constraint_bodies)
+    if job.rotation_given:
+        raise MplusSyntaxError("ANALYSIS", "ROTATION is used only with TYPE = EFA.")
+    if not model_bodies:
+        raise MplusSyntaxError("MODEL", "The MODEL command is missing.")
     ordered = job.usevariables or job.names
     tr = ModelTranslator(ordered, autolabel=bool(indirect_bodies))
     for body in model_bodies:
@@ -640,8 +743,47 @@ def parse_input(text: str) -> Job:
             raise MplusSyntaxError("ANALYSIS", "TYPE = COMPLEX with GROUPING is coming in a later version.")
         if job.cluster in job.model_vars:
             raise MplusSyntaxError("VARIABLE", f"The CLUSTER variable {job.cluster} cannot be used in the MODEL.")
+    if job.split_half and job.grouping:
+        raise MplusSyntaxError("ANALYSIS", "SPLITHALF cannot be combined with GROUPING in this version.")
     if job.ci_type in ("BOOTSTRAP", "BCBOOTSTRAP") and not job.bootstrap:
         raise MplusSyntaxError("OUTPUT", f"CINTERVAL({job.ci_type}) requires ANALYSIS: BOOTSTRAP = n;")
+    return job
+
+
+def _finish_efa(job: Job, model_bodies, indirect_bodies, constraint_bodies) -> Job:
+    if model_bodies or indirect_bodies or constraint_bodies:
+        raise MplusSyntaxError("MODEL", "TYPE = EFA does not use a MODEL command: the factors are found from the data. "
+                               "Remove MODEL, or remove TYPE = EFA to run a CFA/SEM.")
+    items = list(job.usevariables)
+    if not items:
+        raise MplusSyntaxError("VARIABLE", "List the items for the EFA in USEVARIABLES, e.g. USEVARIABLES = y1-y12;")
+    for bad, what in ((job.grouping, "GROUPING"), (job.cluster, "CLUSTER")):
+        if bad:
+            raise MplusSyntaxError("VARIABLE", f"{what} is not available with TYPE = EFA in this version.")
+    if "COMPLEX" in job.analysis_type:
+        raise MplusSyntaxError("ANALYSIS", "TYPE = COMPLEX EFA is not available in this version.")
+    if job.bootstrap:
+        raise MplusSyntaxError("ANALYSIS", "BOOTSTRAP is not available with TYPE = EFA.")
+    if job.estimator and job.estimator not in ("ML", "MLR", "MLM", "MLMV", "WLSMV", "ULSMV", "ULS", "WLS"):
+        raise MplusSyntaxError("ANALYSIS", f"ESTIMATOR = {job.estimator} is not available with TYPE = EFA.")
+    if job.estimator and job.categorical and job.estimator in ("MLM", "MLMV", "ML", "MLR"):
+        raise MplusSyntaxError("ANALYSIS", f"ESTIMATOR = {job.estimator} is not available for an EFA with CATEGORICAL "
+                               "items in this version; use WLSMV (the default).")
+    for c in job.categorical:
+        if c not in items:
+            raise MplusSyntaxError("VARIABLE", f"CATEGORICAL variable {c} is not in USEVARIABLES.")
+    nmax = job.efa[1]
+    p = len(items)
+    if p < 3:
+        raise MplusSyntaxError("VARIABLE", "An EFA needs at least 3 variables.")
+    # degrees of freedom of an EFA with m factors: ((p - m)^2 - (p + m)) / 2 must be >= 0
+    if ((p - nmax) ** 2 - (p + nmax)) < 0:
+        raise MplusSyntaxError("ANALYSIS", f"Too many factors for {p} variables: an EFA with {nmax} factors is not "
+                               "identified. Lower the second number in TYPE = EFA.")
+    for opt in list(job.output):
+        if opt not in ("SAMPSTAT",):
+            job.notes.append(f"OUTPUT option {opt} is not used with TYPE = EFA")
+    job.model_vars = items
     return job
 
 

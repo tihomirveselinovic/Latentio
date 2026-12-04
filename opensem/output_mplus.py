@@ -690,6 +690,9 @@ class MplusFormatter:
 
 
 def format_output(job: Job, result: dict, input_name: str = "") -> str:
+    if job.efa:
+        from .output_efa import format_efa
+        return format_efa(job, result, input_name)
     return MplusFormatter(job, result, input_name).render()
 
 

@@ -1,4 +1,5 @@
 TITLE:  Three-factor CFA, Holzinger & Swineford (1939)
+        Source: Holzinger & Swineford (1939), as distributed with the R package lavaan
 DATA:   FILE = hs.csv;
 VARIABLE:
         USEVARIABLES = x1-x9;

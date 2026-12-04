@@ -1,0 +1,16 @@
+TITLE:    Latentio MLR validation, test 3: structural equation model, MLR
+          Political democracy (Bollen, 1989), N = 75
+DATA:     FILE = ../data/sem_model.dat;
+VARIABLE: NAMES = y1-y8 x1-x3;
+ANALYSIS: ESTIMATOR = MLR;
+MODEL:    ind60 BY x1-x3;
+          dem60 BY y1-y4;
+          dem65 BY y5-y8;
+          dem60 ON ind60;
+          dem65 ON ind60 dem60;
+          y1 WITH y5;
+          y2 WITH y4 y6;
+          y3 WITH y7;
+          y4 WITH y8;
+          y6 WITH y8;
+OUTPUT:   TECH1;

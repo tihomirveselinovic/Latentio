@@ -104,7 +104,7 @@ if (-not (Test-Path $Rscript)) {
 }
 
 # ------------------------------------------------------------------ 4. lavaan
-Step "4/6  R packages (lavaan, jsonlite)"
+Step "4/6  R packages (lavaan, jsonlite, psych)"
 Invoke-Checked $Rscript @("--vanilla", (Join-Path $PSScriptRoot "install_r_packages.R"))
 foreach ($d in @("doc\manual", "tests", "Tcl")) {
     $t = Join-Path $RPortable $d

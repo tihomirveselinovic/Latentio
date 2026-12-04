@@ -1,4 +1,6 @@
 TITLE:  CFA with ordinal indicators (WLSMV), Excel data
+        Source: derived from Holzinger & Swineford (1939): test scores cut
+        into 4 ordered categories (not real questionnaire answers)
 DATA:   FILE = hs_ordinal.xlsx;
 VARIABLE:
         USEVARIABLES = x1-x9;

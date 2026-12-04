@@ -17,7 +17,8 @@ import pandas as pd
 
 from .applog import get_logger
 from .data_io import DataError, apply_missing, read_data
-from .mplus_parser import Job, MplusSyntaxError, lavaan_missing_option, parse_input
+from .mplus_parser import (ROTATIONS, Job, MplusSyntaxError, geomin_epsilon, lavaan_missing_option,
+                           parse_input)
 
 
 class EngineError(Exception):
@@ -67,11 +68,22 @@ def find_rscript(custom: str | None = None) -> str:
                       "from source, install R and the lavaan package, or set the R path in Settings.")
 
 
+def split_half_rows(n: int, half: int, seed: int) -> list[int]:
+    """Rows (0-based, sorted) of the random half 1 or 2 of n cases; the same seed always gives the same split."""
+    import numpy as np
+    perm = np.random.default_rng(seed).permutation(n)
+    cut = (n + 1) // 2
+    rows = perm[:cut] if half == 1 else perm[cut:]
+    return sorted(int(r) for r in rows)
+
+
 def prepare_data(job: Job, input_dir: str) -> tuple[pd.DataFrame, list[str]]:
     path = job.data_file
     if not os.path.isabs(path):
         path = os.path.join(input_dir, path)
     df = read_data(path, job.names or None)
+    if job.split_half:
+        df = df.iloc[split_half_rows(len(df), job.split_half, job.split_seed)].reset_index(drop=True)
     df = apply_missing(df, job.missing)
     if job.define_ops:
         from .define import apply_define
@@ -153,6 +165,15 @@ def run_job(job: Job, input_dir: str, rscript: str | None = None, timeout: int =
             "cores": cores or default_cores(),
             "progress": progress_file,
         }
+        if job.efa:
+            lo, hi = job.efa
+            spec["efa"] = {
+                "min": lo, "max": hi, "items": job.model_vars,
+                "rotation": ROTATIONS[job.rotation][0], "orthogonal": job.rotation_orthogonal,
+                "epsilon": {str(k): geomin_epsilon(job, k) for k in range(lo, hi + 1)},
+                "gamma": job.rotation_value if job.rotation == "OBLIMIN" else None,
+                "parallel": 100, "seed": 12345,
+            }
         if "MODINDICES" in job.output:
             arg = job.output["MODINDICES"].split()
             try:
@@ -223,7 +244,8 @@ def run_job(job: Job, input_dir: str, rscript: str | None = None, timeout: int =
                 "  2. Keep CATEGORICAL with WLSMV and remove CLUSTER and TYPE = COMPLEX;\n"
                 "     standard errors are then NOT corrected for clustering (report this as a limitation).\n"
                 f"  (lavaan message: {err.strip()})")
-        return result
+        if job.split_half:
+            result["split_half"] = {"half": job.split_half, "seed": job.split_seed}
         return result
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -1,0 +1,11 @@
+TITLE:    Latentio MLR validation, test 2: correlated factors with a cross-loading
+          and a residual covariance (x2 WITH x3), MLR.
+          Holzinger & Swineford (1939), N = 301
+DATA:     FILE = ../data/correlated_factors.dat;
+VARIABLE: NAMES = x1-x9;
+ANALYSIS: ESTIMATOR = MLR;
+MODEL:    visual  BY x1-x3 x9;
+          textual BY x4-x6;
+          speed   BY x7-x9;
+          x2 WITH x3;
+OUTPUT:   TECH1;

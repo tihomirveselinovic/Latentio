@@ -1,4 +1,5 @@
 TITLE:  CFA from an Mplus-style .dat file (no variable names, -999 = missing)
+        Source: Holzinger & Swineford (1939), saved in Mplus .dat format
 DATA:   FILE = hs_mplus.dat;
 VARIABLE:
         NAMES = x1-x9;

@@ -1,4 +1,6 @@
 TITLE:  Political democracy SEM (Bollen, 1989) with MLR and missing data
+        Source: Bollen (1989), as distributed with the R package lavaan;
+        13 missing values were added on purpose for this example
 DATA:   FILE = poldem.csv;
 VARIABLE:
         USEVARIABLES = y1-y8 x1-x3;

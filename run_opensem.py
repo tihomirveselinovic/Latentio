@@ -39,6 +39,20 @@ def selftest(report_path):
             if not res.get("converged") or not res.get("boot") or res["boot"]["completed"] < 35:
                 raise RuntimeError(f"{name}: bootstrap failed: {res.get('error')} {res.get('warnings')}")
             lines.append(f"{name}: OK (bootstrap on {res['boot']['cores']} cores)")
+        # EFA (lavaan::efa, parallel analysis, psych for KMO/Bartlett) and the lavaan R script
+        from opensem.rscript import generate_r_script
+        job, res = run_input(open(os.path.join(ex, "ex7_efa.inp")).read(), ex)
+        format_output(job, res)
+        efa = res.get("efa") or {}
+        sols = efa.get("solutions") or []
+        if res.get("error") or len(sols) != 4 or not all(s.get("converged") for s in sols):
+            raise RuntimeError(f"ex7_efa.inp: EFA failed: {res.get('error')} {res.get('warnings')}")
+        if abs(sols[2]["fit"]["chisq"] - 22.897) > 0.01:
+            raise RuntimeError(f"ex7_efa.inp: wrong chi-square {sols[2]['fit']['chisq']}")
+        if not efa.get("kmo") or not efa.get("bartlett"):
+            raise RuntimeError("ex7_efa.inp: KMO/Bartlett missing - is the R package psych installed?")
+        generate_r_script(job, ex, "ex7_efa.inp")
+        lines.append("ex7_efa.inp: OK (EFA, parallel analysis, KMO, R script)")
         import openpyxl, pyreadstat  # noqa: F401  (Excel and SPSS readers)
         lines.append("SELFTEST PASSED")
         code = 0
@@ -78,12 +92,27 @@ def selftest_gui(report_path):
             app.processEvents()
             time.sleep(0.05)
         tabs = [w.tabs.tabText(i) for i in range(w.tabs.count())]
-        text = w.tabs.widget(w.tabs.count() - 1).toPlainText() if len(tabs) > 1 else ""
+        view = w.tabs.widget(w.tabs.count() - 1) if len(tabs) > 1 else None
+        text = view.output_editor.toPlainText() if hasattr(view, "output_editor") else ""
         lines.append(f"tabs: {tabs}; status: {w.statusBar().currentMessage()}; Run enabled: {w.run_btn.isEnabled()}")
         if w.thread is not None:
             raise RuntimeError("the analysis did not finish within 3 minutes")
         if not w.run_btn.isEnabled() or "THE MODEL ESTIMATION TERMINATED NORMALLY" not in text:
             raise RuntimeError("the output did not appear in the window:\n" + text[-1500:])
+        sub = [view.sub.tabText(i) for i in range(view.sub.count())]
+        lines.append(f"result tabs: {sub}")
+        if sub != ["Output", "Input", "lavaan R Script"]:
+            raise RuntimeError("result tabs are missing")
+        shown = [view.sub.tabText(i) for i in range(view.sub.count()) if view.sub.isTabVisible(i)]
+        lines.append(f"visible by default: {shown}")
+        if shown != ["Output"]:
+            raise RuntimeError("Input and lavaan R Script should be hidden by default")
+        w.a_show_input.setChecked(True)
+        w.a_show_rscript.setChecked(True)
+        if not all(view.sub.isTabVisible(i) for i in range(3)):
+            raise RuntimeError("View menu does not show the Input / lavaan R Script tabs")
+        if "VISUAL =~ X1 + X2 + X3" not in (view.r_script or "") or "TITLE:" not in view.input_editor.toPlainText():
+            raise RuntimeError("the Input or lavaan R Script tab is empty")
         lines.append("GUI SELFTEST PASSED")
         code = 0
     except Exception:

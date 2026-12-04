@@ -4,7 +4,7 @@ Copyright (C) 2026 Tihomir Veselinović
 Licensed under the GNU General Public License v3 or later.
 """
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 APP_NAME = "Latentio"
 AUTHOR = "Tihomir Veselinović"
 AUTHOR_EMAIL = "tihomir.veselinovic@gmail.com"

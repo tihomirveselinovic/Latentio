@@ -1,5 +1,6 @@
 TITLE:  Moderated mediation (first stage, like PROCESS model 7)
         W moderates the X -> M path; conditional indirect effects at W = mean -/+ 1 SD
+        Source: simulated (300 cases); not real persons
 DATA:   FILE = mediation.csv;
 VARIABLE:
         USEVARIABLES = x w m y xw;

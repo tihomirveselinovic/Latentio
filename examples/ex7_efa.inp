@@ -1,0 +1,11 @@
+TITLE:  Exploratory factor analysis (EFA) with 1 to 4 factors
+        Eigenvalues, parallel analysis, KMO and Bartlett's test, and the fit and
+        GEOMIN rotated loadings of each solution. The scree plot is in the Plots tab.
+        Source: Holzinger & Swineford (1939), as distributed with the R package lavaan
+DATA:   FILE = hs.csv;
+VARIABLE:
+        USEVARIABLES = x1-x9;
+ANALYSIS:
+        TYPE = EFA 1 4;
+        ROTATION = GEOMIN;        ! default; also OBLIMIN, QUARTIMIN, PROMAX, VARIMAX
+        ! SPLITHALF = 1;          ! EFA on a random half; a CFA can use the other half

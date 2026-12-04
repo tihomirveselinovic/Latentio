@@ -1,0 +1,9 @@
+TITLE:    Latentio MLR validation, test 1: 3-factor CFA, MLR
+          Holzinger & Swineford (1939), 9 ability tests, N = 301
+DATA:     FILE = ../data/continuous_cfa.dat;
+VARIABLE: NAMES = x1-x9;
+ANALYSIS: ESTIMATOR = MLR;
+MODEL:    visual  BY x1-x3;
+          textual BY x4-x6;
+          speed   BY x7-x9;
+OUTPUT:   TECH1;

@@ -1,4 +1,5 @@
 TITLE:  Simple mediation X -> M -> Y with bootstrap confidence intervals
+        Source: simulated (300 cases); not real persons
 DATA:   FILE = mediation.csv;
 VARIABLE:
         USEVARIABLES = x m y;

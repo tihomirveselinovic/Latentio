@@ -128,9 +128,104 @@ run_bootstrap <- function(fit, job, out) {
   res
 }
 
+# ---------------------------------------------------------------------- EFA
+# Exploratory factor analysis with lavaan::efa(), one solution per number of factors.
+efa_matrix <- function(std, items, lvs, op, se = FALSE) {
+  m <- matrix(NA_real_, length(items), length(lvs), dimnames = list(items, lvs))
+  rows <- std[std$op == op & std$lhs %in% lvs & std$rhs %in% items, ]
+  for (i in seq_len(nrow(rows))) m[rows$rhs[i], rows$lhs[i]] <- if (se) rows$se[i] else rows$est.std[i]
+  m
+}
+
+run_efa <- function(job, dat, ord) {
+  items <- unlist(job$efa$items)
+  res <- list(items = items, solutions = list())
+  first_fit <- NULL
+  for (k in seq(job$efa$min, job$efa$max)) {
+    rot_args <- list(orthogonal = isTRUE(job$efa$orthogonal))
+    if (job$efa$rotation == "geomin") rot_args$geomin.epsilon <- job$efa$epsilon[[as.character(k)]]
+    if (job$efa$rotation == "oblimin" && !is.null(job$efa$gamma)) rot_args$oblimin.gamma <- job$efa$gamma
+    sol <- list(nfactors = k, warnings = character(0))
+    set.seed(job$efa$seed)  # the rotation uses random starts: same seed, same solution
+    fit <- withCallingHandlers(
+      tryCatch(lavaan::efa(data = dat[, items, drop = FALSE], nfactors = k, rotation = job$efa$rotation,
+                           rotation.args = rot_args, estimator = job$estimator, ordered = ord,
+                           missing = job$missing, mimic = "Mplus", output = "lavaan"),
+               error = function(e) { sol$error <<- conditionMessage(e); NULL }),
+      warning = function(w) { sol$warnings <<- unique(c(sol$warnings, conditionMessage(w)))
+                              invokeRestart("muffleWarning") })
+    if (!is.null(fit)) {
+      if (is.null(first_fit)) first_fit <- fit
+      sol$converged <- lavInspect(fit, "converged")
+      if (isTRUE(sol$converged)) {
+        sol$fit <- as.list(unclass(fitMeasures(fit)))
+        std <- standardizedSolution(fit, type = "std.all", se = TRUE, zstat = TRUE, pvalue = TRUE, ci = FALSE)
+        if (is.null(std$se)) {  # e.g. PROMAX: no standard errors for the rotated solution
+          std$se <- NA_real_
+          sol$no_se <- TRUE
+        }
+        lvs <- lavNames(fit, "lv")
+        L <- efa_matrix(std, items, lvs, "=~")
+        Lse <- efa_matrix(std, items, lvs, "=~", se = TRUE)
+        phi <- diag(length(lvs)); dimnames(phi) <- list(lvs, lvs)
+        phise <- matrix(0, length(lvs), length(lvs), dimnames = list(lvs, lvs))
+        cr <- std[std$op == "~~" & std$lhs %in% lvs & std$rhs %in% lvs & std$lhs != std$rhs, ]
+        for (i in seq_len(nrow(cr))) {
+          phi[cr$lhs[i], cr$rhs[i]] <- phi[cr$rhs[i], cr$lhs[i]] <- cr$est.std[i]
+          phise[cr$lhs[i], cr$rhs[i]] <- phise[cr$rhs[i], cr$lhs[i]] <- ifelse(is.na(cr$se[i]), 0, cr$se[i])
+        }
+        rv <- std[std$op == "~~" & std$lhs == std$rhs & std$lhs %in% items, ]
+        rv <- rv[match(items, rv$lhs), ]
+        sol$loadings <- unname(L); sol$loadings_se <- unname(Lse)
+        sol$phi <- unname(phi); sol$phi_se <- unname(phise)
+        sol$resvar <- rv$est.std; sol$resvar_se <- rv$se
+        sol$heywood <- any(rv$est.std < 0, na.rm = TRUE)
+      }
+    }
+    sol$warnings <- I(as.character(sol$warnings))
+    res$solutions[[length(res$solutions) + 1]] <- sol
+  }
+  # sample correlation matrix (polychoric for CATEGORICAL), eigenvalues, KMO, Bartlett, parallel analysis
+  if (!is.null(first_fit)) {
+    ss <- lavInspect(first_fit, "sampstat")
+    R <- cov2cor(ss$cov)
+    n <- lavInspect(first_fit, "ntotal")
+    res$n <- n
+    res$eigen <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
+    p <- ncol(R)
+    set.seed(job$efa$seed)
+    iters <- job$efa$parallel
+    sims <- t(vapply(seq_len(iters), function(i)
+      eigen(stats::cor(matrix(stats::rnorm(n * p), n, p)), symmetric = TRUE, only.values = TRUE)$values,
+      numeric(p)))
+    res$parallel <- list(iterations = iters, mean = colMeans(sims),
+                         p95 = apply(sims, 2, stats::quantile, probs = 0.95, names = FALSE))
+    above <- res$eigen > res$parallel$p95
+    res$parallel$suggested <- if (above[1]) (if (all(above)) p else which(!above)[1] - 1L) else 0L
+    if (requireNamespace("psych", quietly = TRUE)) {
+      pd <- utils::packageDescription("psych")
+      res$psych_version <- as.character(utils::packageVersion("psych"))
+      yr <- substr(c(pd[["Date/Publication"]], pd[["Date"]], "")[1], 1, 4)
+      res$psych_year <- if (is.na(yr) || yr == "") NULL else yr
+      kmo <- tryCatch(psych::KMO(R), error = function(e) NULL)
+      if (!is.null(kmo)) res$kmo <- list(overall = kmo$MSA, items = unname(kmo$MSAi))
+      bt <- tryCatch(suppressWarnings(psych::cortest.bartlett(R, n = n)), error = function(e) NULL)
+      if (!is.null(bt)) res$bartlett <- list(chisq = bt$chisq, df = bt$df, p = bt$p.value)
+    } else {
+      out$warnings <<- c(out$warnings, "The R package psych is not installed: KMO and Bartlett's test are skipped.")
+    }
+  }
+  res
+}
+
 res <- tryCatch(withCallingHandlers({
   dat <- read.csv(job$data, na.strings = c("NA", ""), check.names = FALSE, stringsAsFactors = FALSE)
   ord <- if (length(job$ordered) > 0) unlist(job$ordered) else NULL
+  if (!is.null(job$efa)) {
+    out$efa <- run_efa(job, dat, ord)
+    out$ntotal <- out$efa$n
+    out$converged <- TRUE
+  } else {
   grp <- if (!is.null(job$group) && nzchar(job$group)) job$group else NULL
   clu <- if (!is.null(job$cluster) && nzchar(job$cluster)) job$cluster else NULL
   # lavaan >= 0.7-3 computes WLSMV standard errors with an observed-information "bread";
@@ -218,6 +313,7 @@ res <- tryCatch(withCallingHandlers({
       out$coverage <- lapply(cov, mat_list)
     }
   }
+  }  # end of CFA/SEM branch
   TRUE
 }, warning = add_warning, error = function(e) {
   calls <- sys.calls()
